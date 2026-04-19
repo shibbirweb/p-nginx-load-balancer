@@ -28,25 +28,25 @@ This project demonstrates the use of Nginx as a load balancer for a Node.js Expr
    docker-compose up
    ```
 
-The Nginx load balancer listens on port 8000 and distributes requests to the three app instances running on ports 4500, 4501, and 4502 respectively.
+The Nginx load balancer listens on port 8000 and distributes requests to the three app instances running on ports 4500, 4501, and 4502. App instances 1 and 2 are primary servers, while Instance 3 is configured as a backup server and only receives traffic if the primary instances are unavailable.
 
 ## File Usage
 
 - **Dockerfile**: Builds a Docker image based on Node.js 22 Alpine. It installs dependencies, copies the application code, exposes port 4500, and runs the app.
 - **compose.yml**: Defines four services: three app instances (`app1`, `app2`, `app3`) using the `express-lb` image, and an `nginx` service using the official Nginx image. The Nginx service mounts the `nginx.conf` file and exposes port 8000.
-- **nginx.conf**: Configures Nginx to act as a load balancer. It defines an upstream group with the three app servers and proxies requests to them.
+- **nginx.conf**: Configures Nginx to act as a load balancer. It defines an upstream group with three app servers (app1 and app2 as primary, app3 as backup) and proxies requests to them using round-robin by default. The backup server only receives traffic if the primary servers are down.
 
 ## Request Workflow Diagram
 
 ```mermaid
 graph TD;
     A[Client] -->|HTTP Request| B[Nginx Load Balancer :8000];
-    B -->|Round Robin| C[App Instance 1 :4500];
-    B -->|Round Robin| D[App Instance 2 :4501];
-    B -->|Round Robin| E[App Instance 3 :4502];
+    B -->|Round Robin<br/>Primary| C[App Instance 1 :4500];
+    B -->|Round Robin<br/>Primary| D[App Instance 2 :4501];
+    B -->|Backup<br/>if 1 & 2 down| E[App Instance 3 :4502<br/>Backup];
     C --> F[Response];
     D --> F;
-    E --> F;
+    E -->|Only if needed| F;
     F --> A;
 ```
 
